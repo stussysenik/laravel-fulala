@@ -17,11 +17,12 @@ use App\Events\MenuUpdated;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
 
 class AdminController extends Controller
 {
     // ── Auth ──
-    public function showLogin() { return view('admin.login'); }
+    public function showLogin() { return Inertia::render('Admin/Login'); }
 
     public function login(Request $request)
     {
@@ -57,14 +58,14 @@ class AdminController extends Controller
             'menu_items' => MenuItem::count(),
         ];
 
-        return view('admin.dashboard', compact('stats'));
+        return Inertia::render('Admin/Dashboard', compact('stats'));
     }
 
     // ── Menu CRUD ──
     public function menuIndex()
     {
         $categories = Category::with('menuItems')->orderBy('sort_order')->get();
-        return view('admin.menu.index', compact('categories'));
+        return Inertia::render('Admin/Menu', compact('categories'));
     }
 
     public function menuStore(Request $request)
@@ -157,7 +158,7 @@ class AdminController extends Controller
             ->orderBy('created_at', 'desc')
             ->paginate(20);
 
-        return view('admin.orders.index', compact('orders'));
+        return Inertia::render('Admin/Orders', compact('orders'));
     }
 
     public function orderUpdateStatus(Request $request, Order $order)
@@ -181,7 +182,7 @@ class AdminController extends Controller
             ->orderBy('time_slot')
             ->paginate(20);
 
-        return view('admin.reservations.index', compact('reservations'));
+        return Inertia::render('Admin/Reservations', compact('reservations'));
     }
 
     public function reservationUpdate(Request $request, Reservation $reservation)
@@ -203,7 +204,7 @@ class AdminController extends Controller
         $tables = RestaurantTable::with('floorPlan')->orderBy('name')->get();
         $floorPlans = FloorPlan::where('is_active', true)->get();
 
-        return view('admin.tables.index', compact('tables', 'floorPlans'));
+        return Inertia::render('Admin/Tables', compact('tables', 'floorPlans'));
     }
 
     public function tableStore(Request $request)
@@ -228,7 +229,7 @@ class AdminController extends Controller
     public function floorPlansIndex()
     {
         $floorPlans = FloorPlan::with('tables')->get();
-        return view('admin.floor-plans.index', compact('floorPlans'));
+        return Inertia::render('Admin/FloorPlans', compact('floorPlans'));
     }
 
     public function floorPlanStore(Request $request)
@@ -248,7 +249,7 @@ class AdminController extends Controller
         $qrCodes = QrCode::with('table')->orderBy('created_at', 'desc')->get();
         $tables = RestaurantTable::where('is_active', true)->get();
 
-        return view('admin.qr-codes.index', compact('qrCodes', 'tables'));
+        return Inertia::render('Admin/QrCodes', compact('qrCodes', 'tables'));
     }
 
     public function qrCodeStore(Request $request)
@@ -270,7 +271,7 @@ class AdminController extends Controller
     public function galleryIndex()
     {
         $items = GalleryItem::with('media')->orderBy('sort_order')->get();
-        return view('admin.gallery.index', compact('items'));
+        return Inertia::render('Admin/Gallery', compact('items'));
     }
 
     public function galleryStore(Request $request)
@@ -308,11 +309,11 @@ class AdminController extends Controller
         return back()->with('success', 'Image removed');
     }
 
-    // ── Settings / Theme ──
+    // ── Settings ──
     public function settingsIndex()
     {
         $settings = Setting::all()->pluck('value', 'key');
-        return view('admin.settings.index', compact('settings'));
+        return Inertia::render('Admin/Settings', compact('settings'));
     }
 
     public function settingsUpdate(Request $request)

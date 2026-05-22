@@ -9,8 +9,15 @@ class Media extends Model
 {
     protected $guarded = [];
 
+    protected $appends = ['url'];
+
     public function galleryItems(): HasMany
     {
         return $this->hasMany(GalleryItem::class);
+    }
+
+    public function getUrlAttribute(): string
+    {
+        return \Illuminate\Support\Facades\Storage::url($this->path);
     }
 }

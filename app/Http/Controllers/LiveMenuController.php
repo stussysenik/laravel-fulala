@@ -10,10 +10,10 @@ use App\Models\Order;
 use App\Events\MenuUpdated;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
 
 class LiveMenuController extends Controller
 {
-    // ── Main menu display (web + mobile) ──
     public function show()
     {
         $categories = Category::with(['menuItems' => fn ($q) => $q->where('is_available', true)->orderBy('sort_order')])
@@ -23,10 +23,9 @@ class LiveMenuController extends Controller
 
         $layout = DisplayLayout::where('page_type', 'display')->where('is_active', true)->first();
 
-        return view('live-menu.display', compact('categories', 'layout'));
+        return Inertia::render('LiveMenu/Display', compact('categories', 'layout'));
     }
 
-    // ── TV portrait displays ──
     public function tvDumplings()
     {
         $items = MenuItem::whereHas('category', fn ($q) => $q->where('slug', 'like', '%dumpling%'))
@@ -34,7 +33,7 @@ class LiveMenuController extends Controller
             ->orderBy('sort_order')
             ->get();
 
-        return view('live-menu.tv-dumplings', compact('items'));
+        return Inertia::render('LiveMenu/TVDumplings', compact('items'));
     }
 
     public function tvNoodles()
@@ -44,16 +43,15 @@ class LiveMenuController extends Controller
             ->orderBy('sort_order')
             ->get();
 
-        return view('live-menu.tv-noodles', compact('items'));
+        return Inertia::render('LiveMenu/TVNoodles', compact('items'));
     }
 
     public function tvInfo()
     {
         $featured = MenuItem::where('is_featured', true)->where('is_available', true)->get();
-        return view('live-menu.tv-info', compact('featured'));
+        return Inertia::render('LiveMenu/TVInfo', compact('featured'));
     }
 
-    // ── Customer ordering ──
     public function order(Request $request)
     {
         $sessionId = $request->cookie('fulala_session', Str::uuid()->toString());
@@ -65,7 +63,7 @@ class LiveMenuController extends Controller
         $cart = Order::where('session_id', $sessionId)->where('status', 'active')->first();
         $layout = DisplayLayout::where('page_type', 'order')->where('is_active', true)->first();
 
-        return response(view('live-menu.order', compact('categories', 'cart', 'layout')))
+        return Inertia::render('LiveMenu/Order', compact('categories', 'cart', 'layout'))
             ->cookie('fulala_session', $sessionId, 1440);
     }
 
@@ -117,7 +115,6 @@ class LiveMenuController extends Controller
         return redirect()->route('live-menu.order')->with('success', 'Order placed!');
     }
 
-    // ── API: Full menu JSON for polling fallback ──
     public function apiMenu()
     {
         $categories = Category::with(['menuItems' => fn ($q) => $q->orderBy('sort_order')])
@@ -134,7 +131,6 @@ class LiveMenuController extends Controller
         return response()->json(['categories' => $categories]);
     }
 
-    // ── Internal ──
     private function recalculateCart(Order $cart): void
     {
         $subtotal = $cart->items->sum(fn ($i) => $i->unit_price * $i->quantity);

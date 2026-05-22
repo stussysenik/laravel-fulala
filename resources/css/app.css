@@ -4,6 +4,7 @@
 @source '../../storage/framework/views/*.php';
 @source '../**/*.blade.php';
 @source '../**/*.js';
+@source '../**/*.svelte';
 
 @theme {
     --font-sans: 'Outfit', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;

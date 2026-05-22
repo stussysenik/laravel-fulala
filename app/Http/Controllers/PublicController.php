@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\GalleryItem;
 use App\Models\Setting;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class PublicController extends Controller
 {
@@ -14,7 +15,7 @@ class PublicController extends Controller
         $featured = GalleryItem::with('media')->where('is_featured', true)->orderBy('sort_order')->get();
         $settings = $this->publicSettings();
 
-        return view('public.home', compact('featured', 'settings'));
+        return Inertia::render('Home', compact('featured', 'settings'));
     }
 
     public function menu()
@@ -26,31 +27,31 @@ class PublicController extends Controller
 
         $layout = Setting::getVal('menu_layout', 'standard-list');
 
-        return view('public.menu', compact('categories', 'layout'));
+        return Inertia::render('Menu', compact('categories', 'layout'));
     }
 
     public function story()
     {
         $content = Setting::getVal('story', ['sections' => []]);
 
-        return view('public.story', compact('content'));
+        return Inertia::render('Story', compact('content'));
     }
 
     public function contact()
     {
-        return view('public.contact');
+        return Inertia::render('Contact');
     }
 
     public function gallery()
     {
         $items = GalleryItem::with('media')->orderBy('sort_order')->get()->groupBy('category');
 
-        return view('public.gallery', compact('items'));
+        return Inertia::render('Gallery', compact('items'));
     }
 
     public function reservations()
     {
-        return view('public.reservations');
+        return Inertia::render('Reservations');
     }
 
     public function storeReservation(Request $request)

@@ -1,13 +1,11 @@
-import Alpine from 'alpinejs';
-import Echo from 'laravel-echo';
-import Pusher from 'pusher-js';
-import { decode } from '@msgpack/msgpack';
+import { createInertiaApp } from '@inertiajs/svelte'
+import { mount } from 'svelte'
+import Echo from 'laravel-echo'
+import Pusher from 'pusher-js'
+import { decode } from '@msgpack/msgpack'
 
-window.Alpine = Alpine;
-Alpine.start();
-
-// ── MessagePack WebSocket client ──
-window.Pusher = Pusher;
+// ── WebSocket (Reverb) ──
+window.Pusher = Pusher
 const echo = new Echo({
     broadcaster: 'reverb',
     key: 'fulala-key',
@@ -16,16 +14,27 @@ const echo = new Echo({
     wssPort: 8080,
     forceTLS: false,
     enabledTransports: ['ws'],
-});
+})
 
 echo.channel('menu').listen('.menu.updated', (e) => {
-    if (!e._mp) return;
-    const data = decode(Uint8Array.from(atob(e._mp), c => c.charCodeAt(0)));
-    document.dispatchEvent(new CustomEvent('fulala:menu-updated', { detail: data }));
-});
+    if (!e._mp) return
+    const data = decode(Uint8Array.from(atob(e._mp), c => c.charCodeAt(0)))
+    document.dispatchEvent(new CustomEvent('fulala:menu-updated', { detail: data }))
+})
 
 echo.channel('orders').listen('.order.updated', (e) => {
-    if (!e._mp) return;
-    const data = decode(Uint8Array.from(atob(e._mp), c => c.charCodeAt(0)));
-    document.dispatchEvent(new CustomEvent('fulala:order-updated', { detail: data }));
-});
+    if (!e._mp) return
+    const data = decode(Uint8Array.from(atob(e._mp), c => c.charCodeAt(0)))
+    document.dispatchEvent(new CustomEvent('fulala:order-updated', { detail: data }))
+})
+
+// ── Inertia + Svelte ──
+createInertiaApp({
+    resolve: name => {
+        const pages = import.meta.glob('./Pages/**/*.svelte', { eager: true })
+        return pages[`./Pages/${name}.svelte`]
+    },
+    setup({ el, App, props }) {
+        mount(App, { target: el, props })
+    },
+})
