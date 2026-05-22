@@ -1,0 +1,22 @@
+<?php
+
+return [
+    'Menu' => 'Menu',
+    'Story' => 'Náš příběh',
+    'Gallery' => 'Galerie',
+    'Reservations' => 'Rezervace',
+    'Contact' => 'Kontakt',
+    'Our Menu' => 'Naše menu',
+    'Our Story' => 'Náš příběh',
+    'Make a Reservation' => 'Rezervace',
+    'Name' => 'Jméno',
+    'Phone' => 'Telefon',
+    'Email' => 'E-mail',
+    'Party Size' => 'Počet osob',
+    'Date' => 'Datum',
+    'Time' => 'Čas',
+    'Notes' => 'Poznámky',
+    'Reserve' => 'Rezervovat',
+    'View Menu' => 'Zobrazit menu',
+    'Reservation request sent!' => 'Rezervace odeslána!',
+];

@@ -1,0 +1,22 @@
+<?php
+
+return [
+    'Menu' => '菜单',
+    'Story' => '关于我们',
+    'Gallery' => '画廊',
+    'Reservations' => '预约',
+    'Contact' => '联系我们',
+    'Our Menu' => '菜单',
+    'Our Story' => '关于我们',
+    'Make a Reservation' => '预约',
+    'Name' => '姓名',
+    'Phone' => '电话',
+    'Email' => '邮箱',
+    'Party Size' => '人数',
+    'Date' => '日期',
+    'Time' => '时间',
+    'Notes' => '备注',
+    'Reserve' => '预约',
+    'View Menu' => '查看菜单',
+    'Reservation request sent!' => '预约已发送！',
+];

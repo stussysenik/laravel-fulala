@@ -1,0 +1,326 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Category;
+use App\Models\FloorPlan;
+use App\Models\GalleryItem;
+use App\Models\Media;
+use App\Models\MenuItem;
+use App\Models\Order;
+use App\Models\QrCode;
+use App\Models\Reservation;
+use App\Models\RestaurantTable;
+use App\Models\Setting;
+use App\Events\MenuUpdated;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+
+class AdminController extends Controller
+{
+    // ── Auth ──
+    public function showLogin() { return view('admin.login'); }
+
+    public function login(Request $request)
+    {
+        $credentials = $request->validate([
+            'email' => 'required|email',
+            'password' => 'required',
+        ]);
+
+        if (Auth::attempt($credentials)) {
+            $request->session()->regenerate();
+            return redirect()->intended('/admin');
+        }
+
+        return back()->withErrors(['email' => 'Invalid credentials']);
+    }
+
+    public function logout(Request $request)
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+        return redirect('/');
+    }
+
+    // ── Dashboard ──
+    public function dashboard()
+    {
+        $stats = [
+            'orders_today' => Order::whereDate('created_at', today())->count(),
+            'pending_orders' => Order::where('status', 'pending')->count(),
+            'reservations_today' => Reservation::whereDate('date', today())->count(),
+            'active_tables' => RestaurantTable::where('status', 'occupied')->count(),
+            'menu_items' => MenuItem::count(),
+        ];
+
+        return view('admin.dashboard', compact('stats'));
+    }
+
+    // ── Menu CRUD ──
+    public function menuIndex()
+    {
+        $categories = Category::with('menuItems')->orderBy('sort_order')->get();
+        return view('admin.menu.index', compact('categories'));
+    }
+
+    public function menuStore(Request $request)
+    {
+        $data = $request->validate([
+            'category_id' => 'required|exists:categories,id',
+            'name' => 'required|string|max:255',
+            'name_local' => 'nullable|string|max:255',
+            'name_chinese' => 'nullable|string|max:255',
+            'description' => 'nullable|string',
+            'price' => 'required|integer|min:0',
+            'item_code' => 'nullable|string|max:10',
+            'is_available' => 'boolean',
+            'is_featured' => 'boolean',
+            'sort_order' => 'integer',
+        ]);
+
+        $item = MenuItem::create($data + [
+            'last_modified_at' => now(),
+            'modification_count' => 1,
+        ]);
+
+        MenuUpdated::dispatch('created', $item->broadcastPayload());
+
+        return back()->with('success', 'Item added');
+    }
+
+    public function menuUpdate(Request $request, MenuItem $menuItem)
+    {
+        $menuItem->update($request->only([
+            'name', 'name_local', 'name_chinese', 'description',
+            'price', 'price_eur', 'item_code', 'quantity',
+            'is_available', 'is_featured', 'is_sweet', 'is_gluten_free',
+            'price_tiers', 'allergen_numbers', 'allergen_codes',
+            'dietary_tags', 'sort_order',
+        ]) + [
+            'last_modified_at' => now(),
+            'modification_count' => $menuItem->modification_count + 1,
+        ]);
+
+        MenuUpdated::dispatch('updated', $menuItem->fresh()->broadcastPayload());
+
+        return back()->with('success', 'Item updated');
+    }
+
+    public function menuDestroy(MenuItem $menuItem)
+    {
+        $id = $menuItem->id;
+        $menuItem->delete();
+        MenuUpdated::dispatch('deleted', ['i' => $id]);
+        return back()->with('success', 'Item removed');
+    }
+
+    public function menuToggle(MenuItem $menuItem)
+    {
+        $menuItem->update(['is_available' => !$menuItem->is_available]);
+        MenuUpdated::dispatch('updated', $menuItem->fresh()->broadcastPayload());
+        return back();
+    }
+
+    // ── Categories ──
+    public function categoryStore(Request $request)
+    {
+        Category::create($request->validate([
+            'name' => 'required|string|max:255',
+            'name_local' => 'nullable|string|max:255',
+            'slug' => 'required|string|unique:categories',
+            'sort_order' => 'integer',
+        ]));
+
+        return back()->with('success', 'Category added');
+    }
+
+    public function categoryUpdate(Request $request, Category $category)
+    {
+        $category->update($request->only(['name', 'name_local', 'slug', 'sort_order']));
+        return back()->with('success', 'Category updated');
+    }
+
+    public function categoryDestroy(Category $category)
+    {
+        $category->delete();
+        return back()->with('success', 'Category removed');
+    }
+
+    // ── Orders ──
+    public function ordersIndex()
+    {
+        $orders = Order::with(['items.menuItem', 'table'])
+            ->orderBy('created_at', 'desc')
+            ->paginate(20);
+
+        return view('admin.orders.index', compact('orders'));
+    }
+
+    public function orderUpdateStatus(Request $request, Order $order)
+    {
+        $validStatuses = ['pending', 'confirmed', 'preparing', 'ready', 'served', 'completed', 'cancelled'];
+        $status = $request->validate(['status' => 'required|in:'.implode(',', $validStatuses)])['status'];
+
+        $order->update(['status' => $status]);
+        if ($status === 'completed') {
+            $order->update(['completed_at' => now()]);
+        }
+
+        return back()->with('success', 'Order updated');
+    }
+
+    // ── Reservations ──
+    public function reservationsIndex()
+    {
+        $reservations = Reservation::with('table')
+            ->orderBy('date', 'desc')
+            ->orderBy('time_slot')
+            ->paginate(20);
+
+        return view('admin.reservations.index', compact('reservations'));
+    }
+
+    public function reservationUpdate(Request $request, Reservation $reservation)
+    {
+        $reservation->update($request->only([
+            'table_id', 'status', 'party_size', 'time_slot', 'notes', 'guest_name', 'phone',
+        ]));
+
+        if ($request->status === 'confirmed') {
+            $reservation->update(['confirmed_at' => now()]);
+        }
+
+        return back()->with('success', 'Reservation updated');
+    }
+
+    // ── Tables ──
+    public function tablesIndex()
+    {
+        $tables = RestaurantTable::with('floorPlan')->orderBy('name')->get();
+        $floorPlans = FloorPlan::where('is_active', true)->get();
+
+        return view('admin.tables.index', compact('tables', 'floorPlans'));
+    }
+
+    public function tableStore(Request $request)
+    {
+        RestaurantTable::create($request->validate([
+            'name' => 'required|string|max:50',
+            'capacity' => 'required|integer|min:1|max:50',
+            'shape' => 'required|in:round,square,rectangle',
+            'floor_plan_id' => 'nullable|exists:floor_plans,id',
+        ]));
+
+        return back()->with('success', 'Table added');
+    }
+
+    public function tableUpdate(Request $request, RestaurantTable $table)
+    {
+        $table->update($request->only(['name', 'capacity', 'shape', 'status', 'position', 'floor_plan_id']));
+        return back()->with('success', 'Table updated');
+    }
+
+    // ── Floor Plans ──
+    public function floorPlansIndex()
+    {
+        $floorPlans = FloorPlan::with('tables')->get();
+        return view('admin.floor-plans.index', compact('floorPlans'));
+    }
+
+    public function floorPlanStore(Request $request)
+    {
+        FloorPlan::create($request->validate([
+            'name' => 'required|string|max:100',
+            'width' => 'integer|min:400|max:4000',
+            'height' => 'integer|min:400|max:4000',
+        ]));
+
+        return back()->with('success', 'Floor plan created');
+    }
+
+    // ── QR Codes ──
+    public function qrCodesIndex()
+    {
+        $qrCodes = QrCode::with('table')->orderBy('created_at', 'desc')->get();
+        $tables = RestaurantTable::where('is_active', true)->get();
+
+        return view('admin.qr-codes.index', compact('qrCodes', 'tables'));
+    }
+
+    public function qrCodeStore(Request $request)
+    {
+        $data = $request->validate([
+            'type' => 'required|in:table_order,menu_view,reservation',
+            'table_id' => 'nullable|exists:restaurant_tables,id',
+        ]);
+
+        $data['code'] = 'TBL-'.strtoupper(substr(uniqid(), -4));
+        $data['url'] = url('/order/'.$data['code']);
+
+        QrCode::create($data);
+
+        return back()->with('success', 'QR code generated');
+    }
+
+    // ── Gallery ──
+    public function galleryIndex()
+    {
+        $items = GalleryItem::with('media')->orderBy('sort_order')->get();
+        return view('admin.gallery.index', compact('items'));
+    }
+
+    public function galleryStore(Request $request)
+    {
+        $request->validate([
+            'image' => 'required|image|max:10240',
+            'category' => 'required|string',
+            'title' => 'nullable|string|max:255',
+        ]);
+
+        $path = $request->file('image')->store('gallery', 'public');
+        $media = Media::create([
+            'filename' => $request->file('image')->getClientOriginalName(),
+            'path' => $path,
+            'mime_type' => $request->file('image')->getMimeType(),
+            'size' => $request->file('image')->getSize(),
+        ]);
+
+        GalleryItem::create([
+            'media_id' => $media->id,
+            'category' => $request->category,
+            'title' => $request->title,
+            'sort_order' => GalleryItem::max('sort_order') + 1,
+        ]);
+
+        return back()->with('success', 'Image uploaded');
+    }
+
+    public function galleryDestroy(GalleryItem $galleryItem)
+    {
+        Storage::disk('public')->delete($galleryItem->media->path);
+        $galleryItem->media->delete();
+        $galleryItem->delete();
+
+        return back()->with('success', 'Image removed');
+    }
+
+    // ── Settings / Theme ──
+    public function settingsIndex()
+    {
+        $settings = Setting::all()->pluck('value', 'key');
+        return view('admin.settings.index', compact('settings'));
+    }
+
+    public function settingsUpdate(Request $request)
+    {
+        foreach ($request->except('_token', '_method') as $key => $value) {
+            Setting::setVal($key, $value);
+        }
+
+        return back()->with('success', 'Settings saved');
+    }
+}

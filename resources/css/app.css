@@ -1,0 +1,15 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    --font-sans: 'Outfit', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Chewy', cursive;
+    --color-fulala-red: #EF4136;
+    --color-fulala-orange: #FCEBDC;
+    --color-fulala-brown: #6B3900;
+    --color-fulala-cream: #FFF8F0;
+}
