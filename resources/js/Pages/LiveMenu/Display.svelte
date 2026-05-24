@@ -1,42 +1,83 @@
 <script>
-    let { categories = [], layout = null } = $props()
+  let { categories = [], layout = null } = $props()
+  let time = $state(new Date().toLocaleTimeString('cs-CZ', { hour:'2-digit', minute:'2-digit' }))
+  $effect(() => { const i = setInterval(() => time = new Date().toLocaleTimeString('cs-CZ', { hour:'2-digit', minute:'2-digit' }), 30000); return () => clearInterval(i) })
+
+  $effect(() => {
+    const fn = () => window.location.reload()
+    document.addEventListener('fulala:menu-updated', fn)
+    return () => document.removeEventListener('fulala:menu-updated', fn)
+  })
 </script>
 
-<div class="min-h-screen bg-fulala-cream">
-    <div class="max-w-6xl mx-auto px-4 py-8">
-        {#each categories as category}
-        <div class="mb-12">
-            <h2 class="font-display text-3xl text-fulala-red mb-6">{category.name}</h2>
-            <div class="grid md:grid-cols-2 gap-4">
-                {#each category.menu_items as item}
-                <div class="bg-white rounded-lg p-4 shadow-sm border border-fulala-orange">
-                    <div class="flex justify-between items-start">
-                        <div>
-                            <h3 class="font-semibold text-fulala-brown">
-                                {item.name}
-                                <span class="text-xs text-fulala-brown/40 ml-1">#{item.item_code || ''}</span>
-                            </h3>
-                            {#if item.description}<p class="text-sm text-fulala-brown/60 mt-1">{item.description}</p>{/if}
-                        </div>
-                        <span class="font-bold text-fulala-red text-lg ml-4">{item.price} Kč</span>
-                    </div>
-                    {#if item.dietary_tags?.length}
-                    <div class="flex gap-1 mt-2">
-                        {#each item.dietary_tags as tag}
-                            <span class="text-[10px] px-2 py-0.5 bg-fulala-orange rounded-full text-fulala-brown/70">{tag}</span>
-                        {/each}
-                    </div>
-                    {/if}
-                </div>
-                {/each}
-            </div>
-        </div>
-        {/each}
+<div class="min-h-screen bg-#3E2723 overflow-hidden flex flex-col">
+  <!-- Header bar -->
+  <div class="bg-#EF4136 text-white px-6 py-3 flex justify-between items-center flex-shrink-0">
+    <h1 class="f-display text-2xl m-0 tracking-tight">FULALA</h1>
+    <span class="text-2xl fw600 font-mono">{time}</span>
+  </div>
 
-        {#if categories.length === 0}
-        <div class="text-center py-20 text-fulala-brown/40">
-            <p class="font-display text-2xl">Menu not available</p>
+  <div class="flex flex-1" style="height: calc(100vh - 52px);">
+    <!-- Sidebar -->
+    <aside class="w-56 bg-#2D1B15 text-white/80 px-4 py-5 overflow-y-auto flex-shrink-0 hidden lg:block">
+      <h2 class="text-xs fw600 text-white/40 mb-4 uppercase tracking-widest">Menu</h2>
+      {#each categories as cat, i}
+        <a href="#cat-{i}" class="block no-underline text-white/70 text-sm py-2 px-3 rd-md hover:bg-white/8 transition mb-1">
+          {cat.name}
+          <span class="float-right text-white/30 text-xs">{cat.menu_items.length}</span>
+        </a>
+      {/each}
+    </aside>
+
+    <!-- Main display area -->
+    <main class="flex-1 overflow-y-auto p-6">
+      {#if categories.length === 0}
+        <div class="flex items-center justify-center h-full text-white/20">
+          <p class="f-display text-3xl">Menu Not Available</p>
         </div>
-        {/if}
-    </div>
+      {:else}
+        {#each categories as cat, i}
+        <section id="cat-{i}" class="mb-8">
+          <div class="flex items-center gap-3 mb-4">
+            <h2 class="f-display text-2xl text-#EF4136 m-0">{cat.name}</h2>
+            <div class="flex-1 border-t border-white/10"></div>
+          </div>
+          {#if cat.name_local}
+            <p class="text-sm text-white/30 mb-4">{cat.name_local}</p>
+          {/if}
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {#each cat.menu_items as item}
+            <div class="bg-white/95 rd-lg p-4 border border-transparent hover:border-#EF4136/20 transition">
+              <div class="flex justify-between items-start">
+                <div class="flex-1">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="text-base fw600 text-#1C1917">{item.name}</span>
+                    <span class="text-xs text-#A8A29E">#{item.item_code || item.id}</span>
+                  </div>
+                  {#if item.description}
+                    <p class="text-sm text-#57534E/70 mb-2">{item.description}</p>
+                  {/if}
+                  <div class="flex flex-wrap gap-1">
+                    {#if item.is_gluten_free}<span class="tag bg-emerald-50 text-emerald-700">GF</span>{/if}
+                    {#if item.is_sweet}<span class="tag bg-#FEE2E2 text-#EF4136">Sweet</span>{/if}
+                    {#each item.dietary_tags || [] as tag}<span class="tag bg-#FCEBDC text-#5C3D2E">{tag}</span>{/each}
+                  </div>
+                </div>
+                <div class="text-right flex-shrink-0 ml-4">
+                  <span class="text-lg fw700 text-#EF4136 block">{item.price} Kč</span>
+                  {#if item.price_tiers?.length}
+                    {#each item.price_tiers as tier}
+                      <span class="text-xs text-#A8A29E block">{tier.quantity}: {tier.price} Kč</span>
+                    {/each}
+                  {/if}
+                </div>
+              </div>
+            </div>
+            {/each}
+          </div>
+        </section>
+        {/each}
+      {/if}
+    </main>
+  </div>
 </div>

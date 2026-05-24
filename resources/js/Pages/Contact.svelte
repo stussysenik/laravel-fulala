@@ -1,46 +1,64 @@
 <script>
-    let { flash = {} } = $props()
+  import Nav from '../Components/Nav.svelte'
+  import Footer from '../Components/Footer.svelte'
+  import { btn } from '../lib/variants'
+
+  let { flash = {} } = $props()
 </script>
 
-<nav class="bg-white/90 backdrop-blur border-b border-fulala-orange sticky top-0 z-50">
-    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-        <a href="/" class="font-display text-2xl text-fulala-red">FULALA</a>
-        <div class="flex gap-6 text-sm font-medium">
-            <a href="/menu" class="hover:text-fulala-red transition">Menu</a>
-            <a href="/story" class="hover:text-fulala-red transition">Story</a>
-            <a href="/gallery" class="hover:text-fulala-red transition">Gallery</a>
-            <a href="/reservations" class="hover:text-fulala-red transition">Reservations</a>
-            <a href="/contact" class="hover:text-fulala-red transition text-fulala-red">Contact</a>
-        </div>
-    </div>
-</nav>
+<Nav current="contact" />
 
-<main>
-    <section class="max-w-4xl mx-auto px-4 py-16">
-        <h1 class="font-display text-5xl text-fulala-red text-center mb-12">Contact</h1>
-        <div class="grid md:grid-cols-2 gap-12">
-            <div>
-                <h2 class="font-display text-2xl text-fulala-brown mb-6">Visit Us</h2>
-                <div class="space-y-4 text-fulala-brown/70">
-                    <p><strong class="text-fulala-brown">Address:</strong><br>Kostečná 121/3<br>110 00 Prague 1</p>
-                    <p><strong class="text-fulala-brown">Hours:</strong><br>Mon–Sun 11:00–22:00</p>
-                    <p><strong class="text-fulala-brown">Phone:</strong><br>+420 123 456 789</p>
-                    <p><strong class="text-fulala-brown">Email:</strong><br>ahoj@fulala.cz</p>
-                </div>
+<main class="page-enter">
+  <section class="py-16 md:py-20 bg-#FFF8F0">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <p class="text-#EF4136 text-sm fw600 uppercase tracking-widest text-center mb-3">Get In Touch</p>
+      <h1 class="f-display text-3xl md:text-4xl leading-tight text-#EF4136 text-center mb-12">Contact</h1>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div class="bg-white rd-lg border border-#F5F0EB p-6">
+          <h2 class="f-display text-2xl text-#5C3D2E mb-6">Visit Us</h2>
+          <div class="flex flex-col gap-5">
+            <div class="flex gap-3 items-start">
+              <span class="text-2xl">📍</span>
+              <div>
+                <p class="fw600 text-#1C1917 text-sm mb-1">Address</p>
+                <p class="text-#57534E/80 text-sm">Kostečná 121/3<br>110 00 Prague 1<br>Old Town</p>
+              </div>
             </div>
-            <div>
-                <h2 class="font-display text-2xl text-fulala-brown mb-6">Find Us</h2>
-                <div class="bg-fulala-orange rounded-lg h-64 flex items-center justify-center text-fulala-brown/40">
-                    Map
-                </div>
+            <div class="flex gap-3 items-start">
+              <span class="text-2xl">🕐</span>
+              <div>
+                <p class="fw600 text-#1C1917 text-sm mb-1">Hours</p>
+                <p class="text-#57534E/80 text-sm">Mon–Sun<br>11:00–22:00</p>
+              </div>
             </div>
+            <div class="flex gap-3 items-start">
+              <span class="text-2xl">📞</span>
+              <div>
+                <p class="fw600 text-#1C1917 text-sm mb-1">Phone</p>
+                <a href="tel:+420123456789" class="text-#57534E/80 no-underline text-sm hover:text-#EF4136 transition">+420 123 456 789</a>
+              </div>
+            </div>
+            <div class="flex gap-3 items-start">
+              <span class="text-2xl">✉️</span>
+              <div>
+                <p class="fw600 text-#1C1917 text-sm mb-1">Email</p>
+                <a href="mailto:ahoj@fulala.cz" class="text-#57534E/80 no-underline text-sm hover:text-#EF4136 transition">ahoj@fulala.cz</a>
+              </div>
+            </div>
+          </div>
         </div>
-    </section>
+
+        <div class="bg-#3E2723 rd-lg p-6 flex flex-col items-center justify-center text-center text-white/80">
+          <p class="text-4xl mb-4">📍</p>
+          <p class="text-lg fw600 text-white mb-2">Kostečná 121/3, Prague 1</p>
+          <p class="text-white/50 text-sm mb-4">Find us in the heart of Old Town</p>
+          <a href="https://maps.google.com/?q=Kostečná+121/3,+Prague" target="_blank"
+             class={btn({ variant: 'white', size: 'sm' })}>Open in Google Maps →</a>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
 
-<footer class="bg-fulala-brown text-white/80 py-8 text-sm">
-    <div class="max-w-6xl mx-auto px-4 text-center">
-        <p>Kostečná 121/3, Prague 1 · Mon–Sun 11:00–22:00</p>
-        <p class="mt-1">ahoj@fulala.cz</p>
-    </div>
-</footer>
+<Footer />

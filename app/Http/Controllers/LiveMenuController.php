@@ -131,6 +131,49 @@ class LiveMenuController extends Controller
         return response()->json(['categories' => $categories]);
     }
 
+    public function waitingTime()
+    {
+        $activeOrders = Order::whereIn('status', ['pending', 'confirmed', 'preparing'])
+            ->where('created_at', '>=', now()->subHours(4))
+            ->orderBy('created_at')
+            ->get();
+
+        $total = $activeOrders->count();
+        $avgPerOrder = 15; // average minutes per order
+
+        $estimate = 0;
+        if ($total === 0) {
+            $estimate = 5;
+        } else {
+            $pending = $activeOrders->where('status', 'pending')->count();
+            $confirmed = $activeOrders->where('status', 'confirmed')->count();
+            $preparing = $activeOrders->where('status', 'preparing')->count();
+
+            $estimate = max(5, ($pending * 15) + ($confirmed * 12) + ($preparing * 8));
+            $estimate = min($estimate, 45);
+        }
+
+        $latestCompleted = Order::where('status', 'completed')
+            ->whereNotNull('completed_at')
+            ->where('created_at', '>=', now()->subHours(4))
+            ->latest('completed_at')
+            ->first();
+
+        $recentAvg = null;
+        if ($latestCompleted) {
+            $recentAvg = $latestCompleted->created_at->diffInMinutes($latestCompleted->completed_at);
+        }
+
+        return response()->json([
+            'active_orders' => $total,
+            'estimated_wait_min' => $estimate,
+            'estimated_wait_max' => $estimate + 10,
+            'status' => $total === 0 ? 'quiet' : ($total <= 3 ? 'steady' : 'busy'),
+            'recent_avg_min' => $recentAvg,
+            'updated_at' => now()->toIso8601String(),
+        ]);
+    }
+
     private function recalculateCart(Order $cart): void
     {
         $subtotal = $cart->items->sum(fn ($i) => $i->unit_price * $i->quantity);

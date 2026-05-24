@@ -8,7 +8,9 @@ Restaurant management platform for dumpling & noodle restaurants. Public menu br
 |---|---|
 | Backend | Laravel 13 (PHP 8.3+) |
 | Frontend | Svelte 5 + Inertia.js 2.0 |
-| CSS | Tailwind CSS v4 |
+| CSS | UnoCSS + presetWind + Attributify |
+| State | XState 5 + @xstate/svelte |
+| Effects | effects.ts (local module) |
 | Build | Vite 8 |
 | WebSockets | Laravel Reverb (self-hosted) |
 | Wire Encoding | MessagePack |
@@ -30,71 +32,32 @@ Create a new restaurant instance:
 php artisan fulala:new {name} {slug} {admin-email}
 ```
 
-## Architecture
+## Routes
 
-### Data Flow
+| Prefix | Auth | Purpose |
+|---|---|---|
+| `/` | No | Public SPA: home, menu, story, gallery, contact, reservations |
+| `/menu` | No | Full menu with PDF download + QR order links |
+| `/live-menu` | No | Live in-restaurant display (auto-updates via WebSocket) |
+| `/tv/dumplings`, `/tv/noodles`, `/tv/info` | No | Dedicated TV menu screens |
+| `/order/{code?}` | No | QR-code table ordering with session cart |
+| `/api/menu` | No | JSON API for menu data |
+| `/export/menu.pdf`, `/export/menu.csv` | No | Menu exports |
+| `/export/orders.csv` | No | Orders export |
+| `/admin/*` | Yes | Full admin dashboard + POS/KDS |
 
-```
-Browser (Svelte) ──Inertia──> Laravel Controller ──Eloquent──> SQLite
-       │                                 │
-       │                         Broadcast Event
-       │                                 │
-       └──WebSocket (Reverb)◄──MessagePack◄──┘
-```
+## State Machines (XState)
 
-### Layered Architecture (from outside in)
+Three frontend state machines in `resources/js/machines/`:
 
-```
-┌────────────────────────────────────────────┐
-│  Presentation Layer                        │
-│  resources/js/Pages/   (Svelte components) │
-│  resources/views/      (Blade shell)       │
-└──────────────┬─────────────────────────────┘
-               │ Inertia props
-┌──────────────▼─────────────────────────────┐
-│  HTTP / Transport Layer                    │
-│  Controllers               routes/web.php  │
-│  AdminController           /admin/*        │
-│  PublicController          / (public)      │
-│  LiveMenuController        /live-menu/*    │
-│  ExportController          /export/*       │
-│  Events → Reverb           WebSocket       │
-└──────────────┬─────────────────────────────┘
-               │ Eloquent
-┌──────────────▼─────────────────────────────┐
-│  Domain Layer                              │
-│  Models/             StateMachine/         │
-│  Eloquent ORM        Deterministic State   │
-│  + relationships     Automaton (DSA)       │
-└──────────────┬─────────────────────────────┘
-               │ PDO
-┌──────────────▼─────────────────────────────┐
-│  Persistence                               │
-│  SQLite  (migrations/, factories/, seed/)  │
-└────────────────────────────────────────────┘
-```
+| Machine | States |
+|---|---|
+| `orderMachine` | idle → submitting → success |
+| `cartMachine` | empty → active → submitting → placed |
+| `reservationMachine` | idle → submitting → success |
+| `kitchenDisplayMachine` | idle (reactive queue) |
 
-### Models & Relationships
-
-```
-Restaurant (tenant root — one-to-many with everything)
-  ├── Category ──< MenuItem
-  │                    ↑
-  ├── Order ──< OrderItem ──belongs to─────┘
-  │    └── belongs to ──> RestaurantTable ──belongs to──> FloorPlan
-  ├── RestaurantTable ──< Order, Reservation, QrCode
-  ├── Reservation ──belongs to──> RestaurantTable
-  ├── Media ──< GalleryItem
-  ├── Setting (key-value)
-  ├── DisplayLayout
-  └── EventPackage
-```
-
-User is standalone (role: `owner` | `manager` | `staff`), not scoped to restaurant.
-
-### State Machines
-
-The `StateMachine\StateMachine` class implements a **Deterministic State Automaton (DSA)** — a pure functional pattern with no side effects. Three workflows are predefined:
+Backend PHP StateMachine (`app/StateMachine/`) provides deterministic validation:
 
 | Workflow | States |
 |---|---|
@@ -102,37 +65,35 @@ The `StateMachine\StateMachine` class implements a **Deterministic State Automat
 | `ReservationWorkflow` | pending → confirmed → seated → completed / cancelled / no_show |
 | `TableWorkflow` | available ↔ occupied ↔ cleaning, reserved ↔ occupied |
 
-Each is a static factory returning a transition table: `(from, event) → next_state | null`. Invalid transitions return `null`.
+## Architecture
 
-### Real-Time Broadcasting
+```
+Browser (Svelte + XState) ──Inertia──> Laravel Controller ──Eloquent──> SQLite
+       │                                         │
+       │                                 Broadcast Event
+       │                                         │
+       └──WebSocket (Reverb)◄──MessagePack◄──────┘
+```
 
-Two broadcast events power live updates across all connected displays:
+### User Roles
 
-| Event | Channel | Trigger | Payload |
-|---|---|---|---|
-| `MenuUpdated` | `menu` (public) | Any menu CRUD | `{a, d}` — action + item data |
-| `OrderUpdated` | `orders` (public) | New order submitted | `{i, n, s, t}` — id, number, status, table |
+- **Customer** — Public views, QR ordering, reservations
+- **Staff/Admin** — Dashboard, KDS, menu management, table management
+- **Neutral Display** — Live menu TVs, info screens
 
-Payloads are **MessagePack-encoded** then base64-packed into a `_mp` field — far more compact than JSON for real-time use. On the frontend, `laravel-echo` decodes the payload and dispatches DOM `CustomEvent`s (`fulala:menu-updated`, `fulala:order-updated`) so Svelte components can react without direct WebSocket coupling.
+### Multi-Restaurant Tenancy
 
-### Session-Based Ordering
+All domain tables scoped via `restaurant_id` FK. `php artisan fulala:new` spawns a tenant with defaults.
 
-QR-code ordering uses a session UUID cookie (`fulala_session`) for anonymous carts. No auth required. Cart lives server-side in the session; on submit, it transitions from `active` to `pending` as a new `Order`.
+### Real-Time
 
-### Routing
+- `MenuUpdated` event on channel `menu` — any menu CRUD triggers live UI refresh
+- `OrderUpdated` event on channel `orders` — new orders appear instantly in KDS/admin
+- MessagePack encoding for minimal wire size
 
-| Prefix | Auth | Purpose |
-|---|---|---|
-| `/` | No | Public website: home, menu, story, contact, gallery, reservations |
-| `/live-menu/*`, `/tv/*`, `/order/*` | No | In-restaurant live displays and QR ordering |
-| `/api/menu` | No | JSON API for programmatic menu consumption |
-| `/export/*` | No | PDF/CSV menu and order exports |
-| `/admin/*` | Yes | Dashboard + full CRUD for all resources |
+## PDF Menu
 
-### Key Design Decisions
-
-- **Svelte over React/Vue** for Inertia frontend — smaller bundle, no virtual DOM overhead on live displays
-- **No service/repository layer** — deliberate KISS: all business logic in controllers. The StateMachine is the only extracted domain logic.
-- **Multi-restaurant tenancy** via `restaurant_id` FK on all domain tables; `php artisan fulala:new` spawns tenant + defaults
-- **MessagePack** instead of JSON over WebSockets for minimal wire size on high-frequency menu updates
-- **CustomEvent bridge** decouples WebSocket layer from Svelte components
+Visit `/export/menu.pdf` for a printer-friendly A4 menu with:
+- Cover page with restaurant details
+- Category-grouped items with prices, allergens, dietary tags
+- Print-optimized CSS (`@page`, page breaks, print color adjustment)

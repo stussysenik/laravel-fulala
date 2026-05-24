@@ -3,6 +3,7 @@ import { mount } from 'svelte'
 import Echo from 'laravel-echo'
 import Pusher from 'pusher-js'
 import { decode } from '@msgpack/msgpack'
+import 'virtual:uno.css'
 
 // ── WebSocket (Reverb) ──
 window.Pusher = Pusher

@@ -1,16 +1,62 @@
-@import 'tailwindcss';
+@import url('https://fonts.bunny.net/css?family=chewy:400|outfit:400,500,600,700');
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
-@source '../**/*.blade.php';
-@source '../**/*.js';
-@source '../**/*.svelte';
+:root {
+  --brand-red: #EF4136;
+  --brand-red-dark: #C62828;
+  --brand-red-light: #FEE2E2;
+  --brand-cream: #FFF8F0;
+  --brand-orange: #FCEBDC;
+  --brand-brown: #5C3D2E;
+  --brand-brown-dark: #3E2723;
+  --text-primary: #1C1917;
+  --text-secondary: #57534E;
+  --text-muted: #A8A29E;
+  --bg-white: #FFFFFF;
+  --bg-cream: #FFF8F0;
+  --bg-warm: #FEF2F0;
+  --border-default: #E7E5E4;
+  --border-light: #F5F0EB;
+  --border-warm: #F0DCD5;
+  --radius-none: 0;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.04);
+  --shadow-md: 0 4px 12px rgba(0,0,0,.06);
+  --shadow-lg: 0 8px 24px rgba(0,0,0,.08);
+}
 
-@theme {
-    --font-sans: 'Outfit', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
-    --font-display: 'Chewy', cursive;
-    --color-fulala-red: #EF4136;
-    --color-fulala-orange: #FCEBDC;
-    --color-fulala-brown: #6B3900;
-    --color-fulala-cream: #FFF8F0;
+*,
+::before,
+::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  font-family: 'Outfit', 'Instrument Sans', system-ui, sans-serif;
+  background: var(--bg-cream);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+}
+
+body { min-height: 100vh; }
+
+.f-display { font-family: 'Chewy', cursive; }
+
+.page-enter { animation: fadeIn .25s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+.skeleton { animation: shimmer 1.5s infinite; background: linear-gradient(90deg, var(--brand-orange) 25%, var(--brand-cream) 50%, var(--brand-orange) 75%); background-size: 200% 100%; }
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+.kds-row { animation: slideIn .3s ease; }
+@keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+.waiting-pulse { animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; color: black; }
 }

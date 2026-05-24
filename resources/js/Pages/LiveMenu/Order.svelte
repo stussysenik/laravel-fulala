@@ -1,67 +1,153 @@
 <script>
-    let { categories = [], cart = null, flash = {} } = $props()
-    let tableCode = new URLSearchParams(window.location.search).get('code') || ''
+  import WaitingTime from '../../Components/WaitingTime.svelte'
 
-    async function addToCart(itemId) {
-        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
-        await fetch('/cart/add', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
-            body: JSON.stringify({ menu_item_id: itemId, quantity: 1 }),
-        })
-        window.location.reload()
+  let { categories = [], cart = null, flash = {} } = $props()
+  let tableCode = $state(new URLSearchParams(window.location.search).get('code') || '')
+  let customerName = $state('')
+  let customerPhone = $state('')
+  let orderNotes = $state('')
+  let submitted = $state(false)
+
+  let localItems = $state([])
+  $effect(() => { if (cart) localItems = cart.items || [] })
+
+  let total = $derived(localItems.reduce((s,i) => s + i.unit_price * i.quantity, 0))
+
+  async function addItem(menuItem) {
+    localItems = localItems.map(i =>
+      i.name === menuItem.name ? { ...i, quantity: i.quantity + 1 } : i
+    )
+    if (!localItems.find(i => i.name === menuItem.name)) {
+      localItems = [...localItems, { menuItemId: menuItem.id, name: menuItem.name, price: menuItem.price, unit_price: menuItem.price, quantity: 1 }]
     }
+    const token = document.querySelector('meta[name="csrf-token"]')?.content || ''
+    await fetch('/cart/add', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
+      body: JSON.stringify({ menu_item_id: menuItem.id, quantity: 1 }),
+    })
+  }
+
+  function removeItem(idx) {
+    localItems = localItems.filter((_,i) => i !== idx)
+  }
+
+  async function submitOrder(e) {
+    e.preventDefault()
+    const token = document.querySelector('meta[name="csrf-token"]')?.content || ''
+    await fetch('/cart/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, 'Accept': 'application/json' },
+      body: JSON.stringify({ table_id: tableCode || null, customer_name: customerName, customer_phone: customerPhone, notes: orderNotes }),
+    })
+    localItems = []
+    submitted = true
+    setTimeout(() => submitted = false, 6000)
+  }
 </script>
 
-<div class="min-h-screen bg-fulala-cream pb-20">
-    <div class="max-w-4xl mx-auto px-4 py-8">
-        <h1 class="font-display text-4xl text-fulala-red text-center mb-8">Order Food</h1>
-
-        {#if flash.success}
-        <div class="bg-green-500 text-white text-center py-3 rounded-lg mb-6">{flash.success}</div>
-        {/if}
-
-        {#each categories as category}
-        <div class="mb-10">
-            <h2 class="font-display text-2xl text-fulala-brown mb-4">{category.name}</h2>
-            <div class="space-y-3">
-                {#each category.menu_items as item}
-                <div class="bg-white rounded-lg p-4 shadow-sm border border-fulala-orange flex justify-between items-center">
-                    <div>
-                        <h3 class="font-semibold text-fulala-brown">{item.name}</h3>
-                        {#if item.description}<p class="text-sm text-fulala-brown/60">{item.description}</p>{/if}
-                        <span class="text-fulala-red font-bold mt-1 inline-block">{item.price} Kč</span>
-                    </div>
-                    <button class="px-4 py-2 bg-fulala-red text-white rounded-full text-sm font-medium hover:bg-fulala-red/90"
-                            onclick={addToCart(item.id)}>
-                        + Add
-                    </button>
-                </div>
-                {/each}
-            </div>
-        </div>
-        {/each}
-
-        {#if cart}
-        <div class="mt-12 bg-white rounded-lg p-6 shadow-lg border border-fulala-red">
-            <h2 class="font-display text-2xl text-fulala-brown mb-4">Your Order</h2>
-            {#if cart.items?.length}
-            <div class="space-y-3 mb-4">
-                {#each cart.items as orderItem}
-                <div class="flex justify-between text-fulala-brown">
-                    <span>{orderItem.quantity}x {orderItem.name}</span>
-                    <span>{orderItem.unit_price * orderItem.quantity} Kč</span>
-                </div>
-                {/each}
-            </div>
-            <div class="border-t border-fulala-orange pt-4 flex justify-between font-bold text-lg">
-                <span>Total</span>
-                <span class="text-fulala-red">{cart.total} Kč</span>
-            </div>
-            {:else}
-            <p class="text-fulala-brown/60">Your cart is empty.</p>
-            {/if}
-        </div>
-        {/if}
+<div class="min-h-screen bg-#FFF8F0">
+  <!-- Top bar -->
+  <div class="bg-#EF4136 text-white px-4 py-3 flex justify-between items-center no-print">
+    <h1 class="f-display text-2xl m-0">FULALA</h1>
+    <div class="flex items-center gap-3">
+      {#if tableCode}
+        <span class="text-xs text-white/80 bg-white/20 rd-md px-3 py-1">Table: {tableCode}</span>
+      {/if}
+      <span class="text-sm text-white/90">QR Order</span>
     </div>
+  </div>
+
+  {#if submitted}
+    <div class="container-main py-16 text-center">
+      <div class="card-flat max-w-sm mx-auto py-10">
+        <p class="f-display text-4xl text-#EF4136 mb-4">✓</p>
+        <h2 class="text-2xl fw600 text-#1C1917 mb-3">Order Placed!</h2>
+        <p class="text-sm text-#57534E/80 mb-4">Your order has been sent to the kitchen. We'll bring it to your table shortly.</p>
+        <p class="text-sm text-#A8A29E mb-5">Total: <strong class="text-#EF4136 text-lg">{total} Kč</strong></p>
+        <button class="btn-primary" onclick={() => submitted = false}>Order More</button>
+      </div>
+    </div>
+  {:else}
+    <div class="container-main py-6">
+      <div class="flex flex-col lg:flex-row gap-5" style="align-items: flex-start;">
+        <!-- Menu -->
+        <div class="flex-1">
+          <h2 class="f-display text-2xl text-#EF4136 mb-6">Menu</h2>
+
+          {#if categories.length === 0}
+            <p class="text-#A8A29E py-10">Menu is currently unavailable.</p>
+          {:else}
+            {#each categories as category}
+            <div class="mb-6">
+              <h3 class="text-lg fw600 text-#5C3D2E mb-4">{category.name}</h3>
+              <div class="flex flex-col gap-2">
+                {#each category.menu_items as item}
+                <div class="bg-white rd-lg p-4 border border-#F5F0EB shadow-sm">
+                  <div class="flex justify-between items-start">
+                    <div class="flex-1">
+                      <div class="flex items-center gap-2 mb-1">
+                        <span class="fw600 text-#1C1917 text-sm">{item.name}</span>
+                        {#if item.item_code}<span class="text-xs text-#A8A29E">#{item.item_code}</span>{/if}
+                      </div>
+                      {#if item.description}<p class="text-xs text-#57534E/70 mb-1">{item.description}</p>{/if}
+                      <div class="flex gap-2 items-center mt-1">
+                        <span class="text-base fw700 text-#EF4136">{item.price} Kč</span>
+                        {#if item.dietary_tags?.length}
+                          {#each item.dietary_tags as tag}<span class="tag bg-#FCEBDC text-#5C3D2E">{tag}</span>{/each}
+                        {/if}
+                      </div>
+                    </div>
+                    <button class="border-none bg-#EF4136 text-white rd-md px-4 py-2 text-sm fw600 cursor-pointer hover:bg-#C62828 transition ml-3 flex-shrink-0"
+                            onclick={() => addItem(item)}>+</button>
+                  </div>
+                </div>
+                {/each}
+              </div>
+            </div>
+            {/each}
+          {/if}
+        </div>
+
+        <!-- Cart sidebar -->
+        <div class="w-full lg:w-96 flex-shrink-0" style="position: sticky; top: 1rem;">
+          <div class="flex flex-col gap-4">
+            <WaitingTime showPhone={false} />
+            <div class="card-flat">
+            <h2 class="f-display text-2xl text-#EF4136 mb-4">Your Order</h2>
+
+            {#if localItems.length === 0}
+              <p class="text-#A8A29E text-xs text-center py-8">Tap + to add items</p>
+            {:else}
+              <div class="border-b border-#F5F0EB">
+                {#each localItems as item, idx}
+                <div class="flex justify-between items-center py-2.5 border-t border-#F5F0EB">
+                  <div class="flex-1">
+                    <p class="text-sm text-#1C1917 fw600">{item.quantity}x {item.name}</p>
+                    <p class="text-xs text-#57534E">{item.unit_price * item.quantity} Kč</p>
+                  </div>
+                  <button class="border-none bg-transparent text-#EF4136 text-sm cursor-pointer hover:opacity-70 p-1"
+                          onclick={() => removeItem(idx)}>✕</button>
+                </div>
+                {/each}
+              </div>
+
+              <div class="flex justify-between items-center py-3 text-base fw700">
+                <span class="text-#1C1917">Total</span>
+                <span class="text-#EF4136">{total} Kč</span>
+              </div>
+
+              <form onsubmit={submitOrder} class="flex flex-col gap-2.5 mt-2">
+                <input class="input-field" type="text" placeholder="Your name" bind:value={customerName} />
+                <input class="input-field" type="tel" placeholder="Phone (optional)" bind:value={customerPhone} />
+                <textarea class="input-field" rows="2" placeholder="Notes (allergies, etc.)" bind:value={orderNotes}></textarea>
+                <button type="submit" class="btn-primary w-full">Place Order</button>
+              </form>
+            {/if}
+          </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  {/if}
 </div>

@@ -80,6 +80,7 @@ Route::post('/cart/submit', [LiveMenuController::class, 'submitOrder'])->name('c
 
 // API
 Route::get('/api/menu', [LiveMenuController::class, 'apiMenu']);
+Route::get('/api/waiting-time', [LiveMenuController::class, 'waitingTime']);
 
 // Exports
 Route::get('/export/menu.pdf', [ExportController::class, 'menuPdf'])->name('export.menu.pdf');
