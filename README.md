@@ -1,63 +1,83 @@
 # FULALA
 
-Restaurant management platform for dumpling & noodle restaurants. Public menu browsing, QR-code table ordering, live in-restaurant display boards, and a full admin dashboard — all with real-time WebSocket updates.
+Restaurant management platform for dumpling & noodle joints. Public menu, QR table ordering, live in-restaurant TV displays, KDS, POS, and full admin dashboard — all with real-time WebSocket updates via Reverb.
+
+**Live:** [fulala.cz](https://fulala.cz) · **TV Menus:** `/tv/dumplings` `/tv/noodles` `/tv/info` · **Admin:** `/admin`
 
 ## Stack
 
 | Layer | Tech |
 |---|---|
-| Backend | Laravel 13 (PHP 8.3+) |
-| Frontend | Svelte 5 + Inertia.js 2.0 |
-| CSS | UnoCSS + presetWind + Attributify |
-| State | XState 5 + @xstate/svelte |
-| Effects | effects.ts (local module) |
+| Backend | Laravel 13 · PHP 8.3+ |
+| Frontend | Svelte 5 · Inertia.js 2.0 |
+| CSS | UnoCSS (Wind preset + Attributify) |
+| State | XState 5 |
 | Build | Vite 8 |
-| WebSockets | Laravel Reverb (self-hosted) |
-| Wire Encoding | MessagePack |
-| Database | SQLite (configurable) |
+| WebSocket | Laravel Reverb · MessagePack |
+| DB | SQLite (swap to MySQL/Postgres via .env) |
 
 ## Quick Start
 
 ```bash
-composer install
-npm install
-cp .env.example .env
-php artisan key:generate
+# PHP + Node deps
+composer install && npm install
+
+# Env
+cp .env.example .env && php artisan key:generate
+
+# DB + seed (admin@fulala.cz / admin123)
 php artisan migrate --seed
-composer run dev     # starts server, queue, reverb, and vite concurrently
+
+# Dev server (lanes: server, queue, reverb, vite)
+composer run dev
 ```
 
-Create a new restaurant instance:
+Or with nix:
+
 ```bash
-php artisan fulala:new {name} {slug} {admin-email}
+nix-shell shell.nix --run "composer install && npm install && php artisan migrate --seed && composer run dev"
 ```
 
 ## Routes
 
 | Prefix | Auth | Purpose |
 |---|---|---|
-| `/` | No | Public SPA: home, menu, story, gallery, contact, reservations |
-| `/menu` | No | Full menu with PDF download + QR order links |
-| `/live-menu` | No | Live in-restaurant display (auto-updates via WebSocket) |
-| `/tv/dumplings`, `/tv/noodles`, `/tv/info` | No | Dedicated TV menu screens |
-| `/order/{code?}` | No | QR-code table ordering with session cart |
-| `/api/menu` | No | JSON API for menu data |
-| `/export/menu.pdf`, `/export/menu.csv` | No | Menu exports |
-| `/export/orders.csv` | No | Orders export |
-| `/admin/*` | Yes | Full admin dashboard + POS/KDS |
+| `/` | — | Public: home, menu, story, gallery, contact, reservations |
+| `/live-menu` | — | Live in-restaurant display, auto-updates via WebSocket |
+| `/tv/dumplings` `/tv/noodles` `/tv/info` | — | Dedicated TV screens, responsive for 1080×1920 & all devices |
+| `/order/{code?}` | — | QR table ordering with session cart |
+| `/api/menu` `/api/waiting-time` | — | JSON API |
+| `/export/menu.pdf` `/export/menu.csv` `/export/orders.csv` | — | Exports |
+| `/admin/*` | auth | Dashboard, menu CRUD, orders/KDS, reservations, tables, floor plans, QR codes, gallery, settings |
 
-## State Machines (XState)
+## Admin Credentials
 
-Three frontend state machines in `resources/js/machines/`:
+| Email | Password | Role |
+|---|---|---|
+| admin@fulala.cz | admin123 | owner |
+| staff@fulala.cz | staff123 | staff |
+
+## Architecture
+
+```
+Browser (Svelte + XState) ───Inertia───> Laravel Controller ───Eloquent───> SQLite
+       │                                         │
+       │                               Broadcast Event (.menu.updated)
+       │                                         │
+       └────WebSocket (Reverb) ◄────MessagePack────┘
+```
+
+## State Machines
+
+Frontend (`resources/js/machines/`):
 
 | Machine | States |
 |---|---|
 | `orderMachine` | idle → submitting → success |
 | `cartMachine` | empty → active → submitting → placed |
 | `reservationMachine` | idle → submitting → success |
-| `kitchenDisplayMachine` | idle (reactive queue) |
 
-Backend PHP StateMachine (`app/StateMachine/`) provides deterministic validation:
+Backend (`app/StateMachine/`):
 
 | Workflow | States |
 |---|---|
@@ -65,35 +85,16 @@ Backend PHP StateMachine (`app/StateMachine/`) provides deterministic validation
 | `ReservationWorkflow` | pending → confirmed → seated → completed / cancelled / no_show |
 | `TableWorkflow` | available ↔ occupied ↔ cleaning, reserved ↔ occupied |
 
-## Architecture
+## Real-Time Events
 
-```
-Browser (Svelte + XState) ──Inertia──> Laravel Controller ──Eloquent──> SQLite
-       │                                         │
-       │                                 Broadcast Event
-       │                                         │
-       └──WebSocket (Reverb)◄──MessagePack◄──────┘
-```
+- `MenuUpdated` on `menu` channel — any CRUD triggers instant UI refresh on all displays
+- `OrderUpdated` on `orders` channel — new orders appear in KDS/admin in real time
+- MessagePack wire encoding for minimal payload size
 
-### User Roles
+## Multi-Tenant
 
-- **Customer** — Public views, QR ordering, reservations
-- **Staff/Admin** — Dashboard, KDS, menu management, table management
-- **Neutral Display** — Live menu TVs, info screens
-
-### Multi-Restaurant Tenancy
-
-All domain tables scoped via `restaurant_id` FK. `php artisan fulala:new` spawns a tenant with defaults.
-
-### Real-Time
-
-- `MenuUpdated` event on channel `menu` — any menu CRUD triggers live UI refresh
-- `OrderUpdated` event on channel `orders` — new orders appear instantly in KDS/admin
-- MessagePack encoding for minimal wire size
+All tables scoped by `restaurant_id`. Use `php artisan fulala:new {name} {slug} {admin-email}` to spawn a tenant.
 
 ## PDF Menu
 
-Visit `/export/menu.pdf` for a printer-friendly A4 menu with:
-- Cover page with restaurant details
-- Category-grouped items with prices, allergens, dietary tags
-- Print-optimized CSS (`@page`, page breaks, print color adjustment)
+`/export/menu.pdf` generates a print-optimized A4 menu with cover page, categorized items, prices, allergens, and dietary tags.
