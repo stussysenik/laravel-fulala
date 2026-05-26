@@ -4,6 +4,7 @@
   import { tab } from '../lib/variants'
 
   let { items = {}, auth = {} } = $props()
+  let active = $state(Object.keys(items)[0] || '')
 </script>
 
 <Nav current="gallery" {auth} />

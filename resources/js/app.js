@@ -37,7 +37,7 @@ createInertiaApp({
         return pages[`./Pages/${name}.svelte`]
     },
     setup({ el, App, props }) {
-        if (props?.initialPage?.convex?.enabled) {
+        if (props?.initialPage?.props?.convex?.enabled) {
             setConvexEnabled(true)
         }
         mount(App, { target: el, props })

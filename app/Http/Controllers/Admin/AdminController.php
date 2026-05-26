@@ -13,9 +13,11 @@ use App\Models\QrCode;
 use App\Models\Reservation;
 use App\Models\RestaurantTable;
 use App\Models\Setting;
+use App\Models\User;
 use App\Events\MenuUpdated;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
@@ -88,10 +90,30 @@ class AdminController extends Controller
             'description' => 'nullable|string',
             'price' => 'required|integer|min:0',
             'item_code' => 'nullable|string|max:10',
+            'quantity' => 'nullable|string|max:50',
             'is_available' => 'boolean',
             'is_featured' => 'boolean',
+            'is_sweet' => 'boolean',
+            'is_gluten_free' => 'boolean',
             'sort_order' => 'integer',
+            'image' => 'nullable|image|max:10240',
+            'allergen_codes' => 'nullable|string',
+            'dietary_tags' => 'nullable|string',
         ]);
+
+        if ($request->hasFile('image')) {
+            $data['image_url'] = Storage::disk('public')->url(
+                $request->file('image')->store('menu-items', 'public')
+            );
+        }
+        unset($data['image']);
+
+        if (isset($data['allergen_codes'])) {
+            $data['allergen_codes'] = array_map('trim', explode(',', $data['allergen_codes']));
+        }
+        if (isset($data['dietary_tags'])) {
+            $data['dietary_tags'] = array_map('trim', explode(',', $data['dietary_tags']));
+        }
 
         $item = MenuItem::create($data + [
             'last_modified_at' => now(),
@@ -105,13 +127,43 @@ class AdminController extends Controller
 
     public function menuUpdate(Request $request, MenuItem $menuItem)
     {
-        $menuItem->update($request->only([
-            'name', 'name_local', 'name_chinese', 'description',
-            'price', 'price_eur', 'item_code', 'quantity',
-            'is_available', 'is_featured', 'is_sweet', 'is_gluten_free',
-            'price_tiers', 'allergen_numbers', 'allergen_codes',
-            'dietary_tags', 'sort_order',
-        ]) + [
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'name_local' => 'nullable|string|max:255',
+            'name_chinese' => 'nullable|string|max:255',
+            'description' => 'nullable|string',
+            'price' => 'required|integer|min:0',
+            'item_code' => 'nullable|string|max:10',
+            'quantity' => 'nullable|string|max:50',
+            'is_available' => 'boolean',
+            'is_featured' => 'boolean',
+            'is_sweet' => 'boolean',
+            'is_gluten_free' => 'boolean',
+            'sort_order' => 'integer',
+            'image' => 'nullable|image|max:10240',
+            'allergen_codes' => 'nullable|string',
+            'dietary_tags' => 'nullable|string',
+        ]);
+
+        if ($request->hasFile('image')) {
+            if ($menuItem->image_url) {
+                $oldPath = str_replace(Storage::disk('public')->url(''), '', $menuItem->image_url);
+                Storage::disk('public')->delete($oldPath);
+            }
+            $data['image_url'] = Storage::disk('public')->url(
+                $request->file('image')->store('menu-items', 'public')
+            );
+        }
+        unset($data['image']);
+
+        if (isset($data['allergen_codes'])) {
+            $data['allergen_codes'] = array_map('trim', explode(',', $data['allergen_codes']));
+        }
+        if (isset($data['dietary_tags'])) {
+            $data['dietary_tags'] = array_map('trim', explode(',', $data['dietary_tags']));
+        }
+
+        $menuItem->update($data + [
             'last_modified_at' => now(),
             'modification_count' => $menuItem->modification_count + 1,
         ]);
@@ -151,7 +203,7 @@ class AdminController extends Controller
 
     public function categoryUpdate(Request $request, Category $category)
     {
-        $category->update($request->only(['name', 'name_local', 'slug', 'sort_order']));
+        $category->update($request->only(['name', 'name_local', 'name_chinese', 'slug', 'sort_order']));
         return back()->with('success', 'Category updated');
     }
 
@@ -333,5 +385,56 @@ class AdminController extends Controller
         }
 
         return back()->with('success', 'Settings saved');
+    }
+
+    // ── Users ──
+    public function usersIndex()
+    {
+        $users = User::orderBy('name')->get();
+        return Inertia::render('Admin/Users', compact('users'));
+    }
+
+    public function userStore(Request $request)
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users',
+            'password' => 'required|min:6',
+            'role' => 'required|in:owner,manager,staff',
+        ]);
+
+        $data['password'] = Hash::make($data['password']);
+
+        User::create($data);
+
+        return back()->with('success', 'User created');
+    }
+
+    public function userUpdate(Request $request, User $user)
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email,'.$user->id,
+            'role' => 'required|in:owner,manager,staff',
+        ]);
+
+        if ($request->filled('password')) {
+            $data['password'] = Hash::make($request->password);
+        }
+
+        $user->update($data);
+
+        return back()->with('success', 'User updated');
+    }
+
+    public function userDestroy(User $user)
+    {
+        if ($user->id === Auth::id()) {
+            return back()->with('error', 'Cannot delete yourself');
+        }
+
+        $user->delete();
+
+        return back()->with('success', 'User removed');
     }
 }

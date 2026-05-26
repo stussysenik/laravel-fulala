@@ -47,7 +47,6 @@
 </script>
 
 <div class="min-h-screen bg-#FFF8F0">
-  <!-- Top bar -->
   <div class="bg-#EF4136 text-white px-4 py-3 flex justify-between items-center no-print">
     <h1 class="f-display text-2xl m-0">FULALA</h1>
     <div class="flex items-center gap-3">
@@ -71,7 +70,6 @@
   {:else}
     <div class="container-main py-6">
       <div class="flex flex-col lg:flex-row gap-5" style="align-items: flex-start;">
-        <!-- Menu -->
         <div class="flex-1">
           <h2 class="f-display text-2xl text-#EF4136 mb-6">Menu</h2>
 
@@ -84,18 +82,21 @@
               <div class="flex flex-col gap-2">
                 {#each category.menu_items as item}
                 <div class="bg-white rd-lg p-4 border border-#F5F0EB shadow-sm">
-                  <div class="flex justify-between items-start">
+                  <div class="flex justify-between items-start gap-3">
+                    {#if item.image_url}
+                      <img src={item.image_url} alt={item.name} class="w-16 h-16 rd-md object-cover flex-shrink-0" loading="lazy" />
+                    {/if}
                     <div class="flex-1">
                       <div class="flex items-center gap-2 mb-1">
                         <span class="fw600 text-#1C1917 text-sm">{item.name}</span>
                         {#if item.item_code}<span class="text-xs text-#A8A29E">#{item.item_code}</span>{/if}
                       </div>
                       {#if item.description}<p class="text-xs text-#57534E/70 mb-1">{item.description}</p>{/if}
-                      <div class="flex gap-2 items-center mt-1">
+                      <div class="flex gap-2 items-center mt-1 flex-wrap">
                         <span class="text-base fw700 text-#EF4136">{item.price} Kč</span>
-                        {#if item.dietary_tags?.length}
-                          {#each item.dietary_tags as tag}<span class="tag bg-#FCEBDC text-#5C3D2E">{tag}</span>{/each}
-                        {/if}
+                        {#if item.is_gluten_free}<span class="text-xs bg-emerald-50 text-emerald-700 rd-md px-1.5 py-0.5">GF</span>{/if}
+                        {#each item.allergen_codes || [] as code}<span class="text-xs bg-amber-50 text-amber-700 rd-full px-1.5 py-0.5 fw600">{code}</span>{/each}
+                        {#each item.dietary_tags || [] as tag}<span class="text-xs bg-#FCEBDC text-#5C3D2E rd-md px-1.5 py-0.5">{tag}</span>{/each}
                       </div>
                     </div>
                     <button class="border-none bg-#EF4136 text-white rd-md px-4 py-2 text-sm fw600 cursor-pointer hover:bg-#C62828 transition ml-3 flex-shrink-0"
@@ -109,7 +110,6 @@
           {/if}
         </div>
 
-        <!-- Cart sidebar -->
         <div class="w-full lg:w-96 flex-shrink-0" style="position: sticky; top: 1rem;">
           <div class="flex flex-col gap-4">
             <WaitingTime showPhone={false} />

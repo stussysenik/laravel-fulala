@@ -11,6 +11,7 @@
     { href: '/admin/floor-plans', label: 'Floor Plans', icon: '🗺️' },
     { href: '/admin/qr-codes',  label: 'QR Codes',     icon: '📱' },
     { href: '/admin/gallery',   label: 'Gallery',      icon: '🖼️' },
+    { href: '/admin/users',     label: 'Users & Staff', icon: '👥' },
     { href: '/admin/settings',  label: 'Settings',     icon: '⚙️' },
   ]
 

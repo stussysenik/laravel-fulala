@@ -46,7 +46,7 @@
   {#if addingItem}
   <div class="bg-white rd-lg border border-#F5F0EB p-5 mb-6">
     <h3 class="text-base fw600 text-#5C3D2E mb-4">{editingId ? 'Edit Item' : 'New Item'}</h3>
-    <form method="post" action={editingId ? `/admin/menu/${editingId}` : '/admin/menu'} class="grid grid-cols-2 md:grid-cols-4 gap-3">
+    <form method="post" action={editingId ? `/admin/menu/${editingId}` : '/admin/menu'} enctype="multipart/form-data" class="grid grid-cols-2 md:grid-cols-4 gap-3">
       <input type="hidden" name="_token" value={document.querySelector('meta[name="csrf-token"]')?.content || ''} />
       {#if editingId}<input type="hidden" name="_method" value="PUT" />{/if}
 
@@ -63,6 +63,10 @@
       <div><label class="block text-xs fw600 text-#5C3D2E mb-1">Code</label><input class={input({ class: 'text-xs' })} name="item_code" /></div>
       <div><label class="block text-xs fw600 text-#5C3D2E mb-1">Qty</label><input class={input({ class: 'text-xs' })} name="quantity" /></div>
       <div><label class="block text-xs fw600 text-#5C3D2E mb-1">Sort Order</label><input class={input({ class: 'text-xs' })} type="number" name="sort_order" value="0" /></div>
+      <div>
+        <label class="block text-xs fw600 text-#5C3D2E mb-1">Image</label>
+        <input class={input({ class: 'text-xs' })} type="file" name="image" accept="image/*" />
+      </div>
       <div class="flex self-end gap-3 mb-2" style="grid-column: span 4;">
         <label class="text-xs text-#5C3D2E flex items-center gap-1"><input type="checkbox" name="is_available" value="1" checked /> Available</label>
         <label class="text-xs text-#5C3D2E flex items-center gap-1"><input type="checkbox" name="is_featured" value="1" /> Featured</label>
@@ -99,11 +103,23 @@
         {#each category.menu_items as item, idx}
         <div class="flex justify-between items-center py-2.5 border-t border-#F5F0EB text-sm">
           <div class="flex items-center gap-3">
-            <span class="{item.is_available ? 'text-#1C1917' : 'text-#A8A29E line-through'} fw600">{item.name}</span>
-            {#if item.item_code}<span class="text-#A8A29E text-xs">#{item.item_code}</span>{/if}
-            <span class="text-base fw700 text-#EF4136">{item.price} Kč</span>
-            {#if item.is_gluten_free}<span class="bg-emerald-50 text-emerald-700 rd-md px-2 py-0.5 text-xs">GF</span>{/if}
-            {#if item.is_featured}<span class="bg-sky-50 text-sky-700 rd-md px-2 py-0.5 text-xs">⭐</span>{/if}
+            {#if item.image_url}
+              <img src={item.image_url} alt={item.name} class="w-10 h-10 rd-md object-cover flex-shrink-0" loading="lazy" />
+            {/if}
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="{item.is_available ? 'text-#1C1917' : 'text-#A8A29E line-through'} fw600">{item.name}</span>
+                {#if item.item_code}<span class="text-#A8A29E text-xs">#{item.item_code}</span>{/if}
+                <span class="text-base fw700 text-#EF4136">{item.price} Kč</span>
+              </div>
+              <div class="flex flex-wrap gap-1 mt-0.5">
+                {#if item.is_gluten_free}<span class="bg-emerald-50 text-emerald-700 rd-md px-2 py-0.5 text-xs">GF</span>{/if}
+                {#if item.is_featured}<span class="bg-sky-50 text-sky-700 rd-md px-2 py-0.5 text-xs">⭐</span>{/if}
+                {#if item.is_sweet}<span class="bg-#FEE2E2 text-#EF4136 rd-md px-2 py-0.5 text-xs">Sweet</span>{/if}
+                {#each item.dietary_tags || [] as tag}<span class="bg-#FCEBDC text-#5C3D2E rd-md px-2 py-0.5 text-xs">{tag}</span>{/each}
+                {#each item.allergen_codes || [] as code}<span class="bg-amber-50 text-amber-700 rd-full px-2 py-0.5 text-2xs fw600">{code}</span>{/each}
+              </div>
+            </div>
           </div>
           <div class="flex gap-2">
             <form method="post" action={`/admin/menu/${item.id}/toggle`} style="display:inline;">
@@ -113,7 +129,7 @@
                 {item.is_available ? 'On' : 'Off'}
               </button>
             </form>
-            <button class="border-none bg-transparent text-#A8A29E text-xs pointer hover:text-#EF4136">✏️</button>
+            <button class="border-none bg-transparent text-#A8A29E text-xs pointer hover:text-#EF4136" onclick={() => { editingId = item.id; addingItem = true }}>✏️</button>
             <form method="post" action={`/admin/menu/${item.id}`} style="display:inline;">
               <input type="hidden" name="_token" value={document.querySelector('meta[name="csrf-token"]')?.content || ''} />
               <input type="hidden" name="_method" value="DELETE" />

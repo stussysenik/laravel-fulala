@@ -70,6 +70,14 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     // Settings
     Route::get('/settings', [AdminController::class, 'settingsIndex'])->name('settings');
     Route::put('/settings', [AdminController::class, 'settingsUpdate'])->name('settings.update');
+
+    // Users (owner only)
+    Route::middleware('role:owner')->group(function () {
+        Route::get('/users', [AdminController::class, 'usersIndex'])->name('users');
+        Route::post('/users', [AdminController::class, 'userStore']);
+        Route::put('/users/{user}', [AdminController::class, 'userUpdate'])->name('users.update');
+        Route::delete('/users/{user}', [AdminController::class, 'userDestroy'])->name('users.destroy');
+    });
 });
 
 // ── Live Menu ──

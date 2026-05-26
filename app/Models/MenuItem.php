@@ -47,6 +47,10 @@ class MenuItem extends Model
             's' => $this->is_sweet,
             'f' => $this->is_featured,
             'd' => $this->dietary_tags,
+            'u' => $this->image_url,
+            'ac' => $this->allergen_codes,
+            'q' => $this->quantity,
+            'ic' => $this->item_code,
             'm' => $this->last_modified_at?->timestamp,
         ];
     }

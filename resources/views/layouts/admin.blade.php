@@ -21,6 +21,7 @@
                     <a href="/admin/floor-plans" class="hover:text-fulala-red">Floor Plans</a>
                     <a href="/admin/qr-codes" class="hover:text-fulala-red">QR Codes</a>
                     <a href="/admin/gallery" class="hover:text-fulala-red">Gallery</a>
+                    <a href="/admin/users" class="hover:text-fulala-red">Users</a>
                     <a href="/admin/settings" class="hover:text-fulala-red">Settings</a>
                 </div>
             </div>
