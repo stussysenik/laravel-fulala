@@ -50,15 +50,25 @@ class AdminController extends Controller
     // ── Dashboard ──
     public function dashboard()
     {
-        $stats = [
+        $stats = $this->getStats();
+
+        return Inertia::render('Admin/Dashboard', compact('stats'));
+    }
+
+    public function apiStats()
+    {
+        return response()->json($this->getStats());
+    }
+
+    private function getStats(): array
+    {
+        return [
             'orders_today' => Order::whereDate('created_at', today())->count(),
             'pending_orders' => Order::where('status', 'pending')->count(),
             'reservations_today' => Reservation::whereDate('date', today())->count(),
             'active_tables' => RestaurantTable::where('status', 'occupied')->count(),
             'menu_items' => MenuItem::count(),
         ];
-
-        return Inertia::render('Admin/Dashboard', compact('stats'));
     }
 
     // ── Menu CRUD ──

@@ -2,10 +2,10 @@
   import Nav from '../Components/Nav.svelte'
   import Footer from '../Components/Footer.svelte'
 
-  let { content = { sections: [] } } = $props()
+  let { content = { sections: [] }, auth = {} } = $props()
 </script>
 
-<Nav current="story" />
+<Nav current="story" {auth} />
 
 <main class="page-enter">
   <section class="py-16 md:py-20 bg-white">

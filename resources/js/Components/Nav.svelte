@@ -1,7 +1,7 @@
 <script>
   import { btn } from '../lib/variants'
 
-  let { current = '' } = $props()
+  let { current = '', auth = {} } = $props()
 
   const links = [
     { href: '/menu',        label: 'Menu',         slug: 'menu' },
@@ -26,6 +26,11 @@
           {l.label}
         </a>
       {/each}
+      {#if auth?.user}
+        <a href="/admin" class="no-underline text-#EF4136/70 hover:text-#EF4136 transition-colors fw500 text-xs uppercase tracking-wider">Admin</a>
+      {:else}
+        <a href="/admin/login" class="no-underline text-#A8A29E hover:text-#5C3D2E transition-colors fw400 text-xs">Sign In</a>
+      {/if}
       <a href="/order" class={btn({ size: 'sm' })}>Order Now</a>
     </div>
 
@@ -42,6 +47,11 @@
          class="block px-4 py-3 no-underline text-#5C3D2E text-sm fw500 border-b border-#F5F0EB {current === l.slug ? 'text-#EF4136 fw600' : ''}"
          onclick={() => mobileOpen = false}>{l.label}</a>
     {/each}
+    {#if auth?.user}
+      <a href="/admin" class="block px-4 py-3 no-underline text-#EF4136 text-sm fw600 border-b border-#F5F0EB" onclick={() => mobileOpen = false}>Admin</a>
+    {:else}
+      <a href="/admin/login" class="block px-4 py-3 no-underline text-#A8A29E text-sm" onclick={() => mobileOpen = false}>Sign In</a>
+    {/if}
     <a href="/order" class={btn({ class: 'mt-3 w-full text-center' })} onclick={() => mobileOpen = false}>Order Now</a>
   </div>
   {/if}

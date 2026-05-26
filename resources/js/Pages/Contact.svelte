@@ -3,10 +3,10 @@
   import Footer from '../Components/Footer.svelte'
   import { btn } from '../lib/variants'
 
-  let { flash = {} } = $props()
+  let { flash = {}, auth = {} } = $props()
 </script>
 
-<Nav current="contact" />
+<Nav current="contact" {auth} />
 
 <main class="page-enter">
   <section class="py-16 md:py-20 bg-#FFF8F0">

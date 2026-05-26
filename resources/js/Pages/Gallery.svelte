@@ -3,12 +3,10 @@
   import Footer from '../Components/Footer.svelte'
   import { tab } from '../lib/variants'
 
-  let { items = {} } = $props()
-  let active = $state('')
-  $effect(() => { if (!active) active = Object.keys(items)[0] || '' })
+  let { items = {}, auth = {} } = $props()
 </script>
 
-<Nav current="gallery" />
+<Nav current="gallery" {auth} />
 
 <main class="page-enter">
   <section class="py-16 md:py-20 bg-white">

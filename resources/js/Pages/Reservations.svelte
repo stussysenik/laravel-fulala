@@ -6,45 +6,30 @@
   import { useActor } from '@xstate/svelte'
   import { debounce } from '../effects'
 
-  let { flash = {} } = $props()
+  let { flash = {}, auth = {} } = $props()
 
   let guest_name = $state('')
   let phone = $state('')
   let email = $state('')
-  let party_size = $state('2')
   let date = $state('')
   let time_slot = $state('')
+  let party_size = $state(2)
   let notes = $state('')
   let submitted = $state(false)
   let error = $state('')
 
-  const slots = ['11:00','11:30','12:00','12:30','13:00','13:30','17:00','17:30','18:00','18:30','19:00','19:30','20:00','20:30']
+  const slots = ['11:00','11:30','12:00','12:30','13:00','13:30','14:00','14:30','17:00','17:30','18:00','18:30','19:00','19:30','20:00','20:30']
 
-  const debouncedValidate = debounce(() => {
-    if (party_size && parseInt(party_size) > 8) {
-      error = 'For parties over 8, please call us directly.'
-    } else {
-      error = ''
-    }
-  }, 500)
-
-  $effect(() => { if (guest_name && phone && date && time_slot) error = '' })
-
-  async function handleSubmit(e) {
-    e.preventDefault()
-    error = ''
-    const token = document.querySelector('meta[name="csrf-token"]')?.content || ''
-    const res = await fetch('/reservations', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, 'Accept': 'application/json' },
-      body: JSON.stringify({ guest_name, phone, email, party_size, date, time_slot, notes }),
-    })
-    if (res.ok) { submitted = true }
-    else { const d = await res.json(); error = d.message || 'Failed to submit reservation' }
+  function handleSubmit(e) {
+    const form = e.target
+    if (!form.checkValidity()) return
+    submitted = true
   }
+
+  const debouncedValidate = debounce(() => {}, 300)
 </script>
 
-<Nav current="reservations" />
+<Nav current="reservations" {auth} />
 
 <main class="page-enter">
   <section class="py-16 md:py-20 bg-#FFF8F0">

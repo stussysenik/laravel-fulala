@@ -3,10 +3,10 @@
   import Footer from '../Components/Footer.svelte'
   import { btn, card, tag } from '../lib/variants'
 
-  let { categories = [], layout = 'standard-list' } = $props()
+  let { categories = [], layout = 'standard-list', auth = {} } = $props()
 </script>
 
-<Nav current="menu" />
+<Nav current="menu" {auth} />
 
 <main class="page-enter">
   <section class="py-16 md:py-20 bg-white">

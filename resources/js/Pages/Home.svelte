@@ -5,10 +5,10 @@
   import WaitingTime from '../Components/WaitingTime.svelte'
   import { btn, card } from '../lib/variants'
 
-  let { featured = [], settings = {}, flash = {} } = $props()
+  let { featured = [], settings = {}, flash = {}, auth = {} } = $props()
 </script>
 
-<Nav current="home" />
+<Nav current="home" {auth} />
 
 <main class="page-enter">
   <!-- Hero -->

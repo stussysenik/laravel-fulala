@@ -3,6 +3,7 @@ import { mount } from 'svelte'
 import Echo from 'laravel-echo'
 import Pusher from 'pusher-js'
 import { decode } from '@msgpack/msgpack'
+import { setConvexEnabled } from './lib/data-service'
 import 'virtual:uno.css'
 
 // ── WebSocket (Reverb) ──
@@ -36,6 +37,9 @@ createInertiaApp({
         return pages[`./Pages/${name}.svelte`]
     },
     setup({ el, App, props }) {
+        if (props?.initialPage?.convex?.enabled) {
+            setConvexEnabled(true)
+        }
         mount(App, { target: el, props })
     },
 })

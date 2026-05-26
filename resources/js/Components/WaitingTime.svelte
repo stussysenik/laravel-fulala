@@ -1,4 +1,5 @@
 <script>
+  import { getWaitingTime } from '../lib/data-service'
   import { throttle } from '../effects'
 
   let { showPhone = true } = $props()
@@ -18,9 +19,7 @@
 
   const fetchTime = throttle(async () => {
     try {
-      const res = await fetch('/api/waiting-time')
-      if (!res.ok) return
-      const data = await res.json()
+      const data = await getWaitingTime()
       waitMin = data.estimated_wait_min
       waitMax = data.estimated_wait_max
       status = data.status

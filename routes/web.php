@@ -20,6 +20,11 @@ Route::get('/admin/login', [AdminController::class, 'showLogin'])->name('admin.l
 Route::post('/admin/login', [AdminController::class, 'login']);
 Route::post('/admin/logout', [AdminController::class, 'logout'])->name('admin.logout');
 
+// ── Admin API (auth-protected) ──
+Route::middleware('auth')->prefix('admin/api')->name('admin.api.')->group(function () {
+    Route::get('/stats', [AdminController::class, 'apiStats'])->name('stats');
+});
+
 // ── Admin (auth-protected) ──
 Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');

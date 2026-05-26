@@ -1,0 +1,6 @@
+schema: openspec-change-v1
+project: laravel-fulala
+created: 2026-05-25
+status: in-progress
+phase: implementation
+focus: convex-data-serving
