@@ -1,8 +1,7 @@
 <script>
   import WaitingTime from '../../Components/WaitingTime.svelte'
 
-  let { categories = [], cart = null, flash = {} } = $props()
-  let tableCode = $state(new URLSearchParams(window.location.search).get('code') || '')
+  let { categories = [], cart = null, flash = {}, tableName = null, tableId = null } = $props()
   let customerName = $state('')
   let customerPhone = $state('')
   let orderNotes = $state('')
@@ -38,7 +37,7 @@
     await fetch('/cart/submit', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, 'Accept': 'application/json' },
-      body: JSON.stringify({ table_id: tableCode || null, customer_name: customerName, customer_phone: customerPhone, notes: orderNotes }),
+      body: JSON.stringify({ table_id: tableId || null, customer_name: customerName, customer_phone: customerPhone, notes: orderNotes }),
     })
     localItems = []
     submitted = true
@@ -50,8 +49,8 @@
   <div class="bg-#EF4136 text-white px-4 py-3 flex justify-between items-center no-print">
     <h1 class="f-display text-2xl m-0">FULALA</h1>
     <div class="flex items-center gap-3">
-      {#if tableCode}
-        <span class="text-xs text-white/80 bg-white/20 rd-md px-3 py-1">Table: {tableCode}</span>
+      {#if tableName}
+        <span class="text-xs text-white/80 bg-white/20 rd-md px-3 py-1">Table: {tableName}</span>
       {/if}
       <span class="text-sm text-white/90">QR Order</span>
     </div>

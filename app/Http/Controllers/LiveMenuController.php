@@ -3,12 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Events\OrderUpdated;
+use App\Mail\OrderPlaced;
 use App\Models\Category;
 use App\Models\DisplayLayout;
 use App\Models\MenuItem;
 use App\Models\Order;
+use App\Models\QrCode;
+use App\Models\RestaurantTable;
+use App\Models\Setting;
 use App\Events\MenuUpdated;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 
@@ -52,7 +58,7 @@ class LiveMenuController extends Controller
         return Inertia::render('LiveMenu/TVInfo', compact('featured'));
     }
 
-    public function order(Request $request)
+    public function order(Request $request, $code = null)
     {
         $sessionId = $request->cookie('fulala_session', Str::uuid()->toString());
         $categories = Category::with(['menuItems' => fn ($q) => $q->where('is_available', true)->orderBy('sort_order')])
@@ -60,11 +66,27 @@ class LiveMenuController extends Controller
             ->orderBy('sort_order')
             ->get();
 
-        $cart = Order::where('session_id', $sessionId)->where('status', 'active')->first();
+        $cart = Order::with('items')->where('session_id', $sessionId)->where('status', 'active')->first();
         $layout = DisplayLayout::where('page_type', 'order')->where('is_active', true)->first();
 
-        return Inertia::render('LiveMenu/Order', compact('categories', 'cart', 'layout'))
-            ->cookie('fulala_session', $sessionId, 1440);
+        $tableName = null;
+        $tableId = null;
+        if ($code) {
+            $qr = QrCode::where('code', $code)->where('is_active', true)->first();
+            if ($qr && $qr->table) {
+                $tableName = $qr->table->name;
+                $tableId = $qr->table->id;
+            }
+        } elseif ($request->query('code')) {
+            $qr = QrCode::where('code', $request->query('code'))->where('is_active', true)->first();
+            if ($qr && $qr->table) {
+                $tableName = $qr->table->name;
+                $tableId = $qr->table->id;
+            }
+        }
+
+        Cookie::queue('fulala_session', $sessionId, 1440);
+        return Inertia::render('LiveMenu/Order', compact('categories', 'cart', 'layout', 'tableName', 'tableId'));
     }
 
     public function addToCart(Request $request)
@@ -88,8 +110,8 @@ class LiveMenuController extends Controller
 
         $this->recalculateCart($cart);
 
-        return response()->json(['ok' => true, 'count' => $cart->items->sum('quantity')])
-            ->cookie('fulala_session', $sessionId, 1440);
+        Cookie::queue('fulala_session', $sessionId, 1440);
+        return response()->json(['ok' => true, 'count' => $cart->items->sum('quantity')]);
     }
 
     public function submitOrder(Request $request)
@@ -97,9 +119,17 @@ class LiveMenuController extends Controller
         $sessionId = $request->cookie('fulala_session');
         $cart = Order::where('session_id', $sessionId)->where('status', 'active')->firstOrFail();
 
+        $tableId = null;
+        if ($request->table_id && is_numeric($request->table_id)) {
+            $tableId = $request->table_id;
+        } elseif ($request->qr_code) {
+            $qr = QrCode::where('code', $request->qr_code)->where('is_active', true)->first();
+            $tableId = $qr?->table_id;
+        }
+
         $cart->update([
             'status' => 'pending',
-            'table_id' => $request->table_id,
+            'table_id' => $tableId,
             'customer_name' => $request->customer_name,
             'customer_phone' => $request->customer_phone,
             'notes' => $request->notes,
@@ -112,7 +142,10 @@ class LiveMenuController extends Controller
             't' => $cart->table_id,
         ]);
 
-        return redirect()->route('live-menu.order')->with('success', 'Order placed!');
+        $restaurantEmail = Setting::getVal('email', 'ahoj@fulala.cz');
+        Mail::to($restaurantEmail)->queue(new OrderPlaced($cart->fresh()->load('items')));
+
+        return redirect()->back()->with('success', 'Order placed!');
     }
 
     public function apiMenu()
